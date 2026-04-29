@@ -13,7 +13,7 @@
 ```bash
 # Via SSH
 cd ~
-git clone https://github.com/TUOREPO/strapi-backend.git
+git clone https://github.com/simone-bernazzi/strapi-cpanel-backend.git
 cd strapi-backend
 cp .env.example .env
 nano .env   # compila tutte le variabili
@@ -32,7 +32,7 @@ NODE_ENV=production npm run build
 ## 3. Astro Frontend
 ```bash
 cd ~
-git clone https://github.com/TUOREPO/astro-frontend.git
+git clone https://github.com/simone-bernazzi/astro-cpanel-frontend.git
 cd astro-frontend
 cp .env.example .env
 nano .env   # imposta PUBLIC_STRAPI_URL, STRAPI_API_TOKEN, ENABLE_ECOMMERCE
