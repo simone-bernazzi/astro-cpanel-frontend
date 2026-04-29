@@ -1,0 +1,59 @@
+---
+import Page from '../../layouts/Page.astro'
+import { getProducts, getProductBySlug, getNavigation, getGlobal } from '../../lib/strapi'
+import { DEFAULT_LOCALE } from '../../i18n/config'
+import { ECOMMERCE } from '../../lib/modules'
+
+export async function getStaticPaths() {
+  if (!ECOMMERCE) return []
+  const { data: products } = await getProducts(DEFAULT_LOCALE, 1, 100)
+  return products.map((p) => ({ params: { slug: p.slug } }))
+}
+
+const { slug } = Astro.params
+const locale = DEFAULT_LOCALE
+const [product, global, headerNav, footerNav] = await Promise.all([
+  getProductBySlug(slug, locale),
+  getGlobal(locale),
+  getNavigation('header', locale),
+  getNavigation('footer', locale),
+])
+
+if (!product || !ECOMMERCE) return Astro.redirect('/404')
+---
+<Page locale={locale} seo={product.seo} global={global} headerNav={headerNav} footerNav={footerNav}>
+  <div class="mx-auto max-w-4xl px-4 py-12">
+    <div class="grid gap-8 md:grid-cols-2">
+      <div>
+        {product.images?.[0] && (
+          <img src={product.images[0].url} alt={product.images[0].alternativeText ?? product.name} class="w-full rounded-lg" />
+        )}
+      </div>
+      <div>
+        <h1 class="text-3xl font-bold">{product.name}</h1>
+        <p class="mt-4 text-2xl font-bold">€{product.price.toFixed(2)}</p>
+        {product.description && <div class="prose mt-6" set:html={product.description} />}
+        <button
+          class="mt-8 w-full rounded-md bg-gray-900 py-3 text-sm font-medium text-white hover:bg-gray-700"
+          onclick="addToCart(this)"
+          data-slug={product.slug}
+          data-name={product.name}
+          data-price={product.price}
+        >
+          Aggiungi al carrello
+        </button>
+      </div>
+    </div>
+  </div>
+  <script>
+    function addToCart(btn: HTMLButtonElement) {
+      const cart = JSON.parse(localStorage.getItem('cart') || '[]')
+      const item = { slug: btn.dataset.slug, name: btn.dataset.name, price: Number(btn.dataset.price), quantity: 1 }
+      const existing = cart.find((i: typeof item) => i.slug === item.slug)
+      if (existing) { existing.quantity++ } else { cart.push(item) }
+      localStorage.setItem('cart', JSON.stringify(cart))
+      btn.textContent = 'Aggiunto ✓'
+      setTimeout(() => { btn.textContent = 'Aggiungi al carrello' }, 1500)
+    }
+  </script>
+</Page>

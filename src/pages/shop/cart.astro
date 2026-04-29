@@ -1,0 +1,53 @@
+---
+export const prerender = false
+
+import Page from '../../layouts/Page.astro'
+import { getNavigation, getGlobal } from '../../lib/strapi'
+import { DEFAULT_LOCALE, t } from '../../i18n/config'
+import { ECOMMERCE } from '../../lib/modules'
+
+if (!ECOMMERCE) return Astro.redirect('/404')
+
+const locale = DEFAULT_LOCALE
+const [global, headerNav, footerNav] = await Promise.all([
+  getGlobal(locale),
+  getNavigation('header', locale),
+  getNavigation('footer', locale),
+])
+---
+<Page locale={locale} global={global} headerNav={headerNav} footerNav={footerNav}>
+  <div class="mx-auto max-w-3xl px-4 py-12" id="cart-root">
+    <h1 class="mb-8 text-3xl font-bold">{t(locale, 'shop.cart')}</h1>
+    <p class="text-gray-500" id="cart-empty">{t(locale, 'shop.emptyCart')}</p>
+    <div id="cart-items" class="hidden space-y-4"></div>
+    <div id="cart-total" class="hidden mt-6 border-t pt-4 text-right text-xl font-bold"></div>
+    <a
+      id="cart-checkout"
+      href="/shop/checkout"
+      class="hidden mt-6 inline-block w-full rounded-md bg-gray-900 py-3 text-center text-sm font-medium text-white hover:bg-gray-700"
+    >
+      {t(locale, 'shop.checkout')}
+    </a>
+  </div>
+  <script>
+    interface CartItem { name: string; price: number; quantity: number; slug: string }
+    const cart: CartItem[] = JSON.parse(localStorage.getItem('cart') || '[]')
+    if (cart.length > 0) {
+      document.getElementById('cart-empty')?.classList.add('hidden')
+      document.getElementById('cart-items')?.classList.remove('hidden')
+      document.getElementById('cart-total')?.classList.remove('hidden')
+      document.getElementById('cart-checkout')?.classList.remove('hidden')
+      const itemsEl = document.getElementById('cart-items')
+      let total = 0
+      cart.forEach((item) => {
+        total += item.price * item.quantity
+        const el = document.createElement('div')
+        el.className = 'flex justify-between border-b pb-4'
+        el.innerHTML = `<span>${item.name} × ${item.quantity}</span><span>€${(item.price * item.quantity).toFixed(2)}</span>`
+        itemsEl?.appendChild(el)
+      })
+      const totalEl = document.getElementById('cart-total')
+      if (totalEl) totalEl.textContent = `Totale: €${total.toFixed(2)}`
+    }
+  </script>
+</Page>

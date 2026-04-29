@@ -1,0 +1,21 @@
+---
+import type { Product } from '../../lib/strapi'
+import type { Locale } from '../../i18n/config'
+import { getLocalePath } from '../../i18n/config'
+
+interface Props { product: Product; locale: Locale }
+const { product, locale } = Astro.props
+const href = getLocalePath(locale, `/shop/${product.slug}`)
+const image = product.images?.[0]
+---
+<article class="group rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+  {image && (
+    <img src={image.url} alt={image.alternativeText ?? product.name} class="h-48 w-full object-cover" />
+  )}
+  <div class="p-4">
+    <h2 class="font-semibold group-hover:text-blue-600">
+      <a href={href}>{product.name}</a>
+    </h2>
+    <p class="mt-1 text-lg font-bold">€{product.price.toFixed(2)}</p>
+  </div>
+</article>
