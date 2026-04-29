@@ -1,0 +1,30 @@
+---
+// src/components/layout/LanguageSwitcher.astro
+import { LOCALES, DEFAULT_LOCALE } from '../../i18n/config'
+import type { Locale } from '../../i18n/config'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const currentPath = Astro.url.pathname
+
+function switchLocalePath(targetLocale: Locale): string {
+  if (locale === DEFAULT_LOCALE) {
+    return targetLocale === DEFAULT_LOCALE ? currentPath : `/${targetLocale}${currentPath}`
+  }
+  const withoutLocale = currentPath.replace(new RegExp(`^/${locale}`), '') || '/'
+  return targetLocale === DEFAULT_LOCALE ? withoutLocale : `/${targetLocale}${withoutLocale}`
+}
+---
+<div class="flex gap-2">
+  {LOCALES.map((l) => (
+    <a
+      href={switchLocalePath(l)}
+      class={`text-xs uppercase font-medium ${l === locale ? 'text-gray-900' : 'text-gray-400 hover:text-gray-600'}`}
+    >
+      {l}
+    </a>
+  ))}
+</div>

@@ -1,0 +1,220 @@
+// src/lib/strapi.ts
+const STRAPI_URL = import.meta.env.PUBLIC_STRAPI_URL
+const STRAPI_TOKEN = import.meta.env.STRAPI_API_TOKEN
+
+export interface StrapiMeta {
+  pagination?: { page: number; pageSize: number; pageCount: number; total: number }
+}
+
+export interface StrapiListResponse<T> {
+  data: T[]
+  meta: StrapiMeta
+}
+
+export interface StrapiSingleResponse<T> {
+  data: T | null
+  meta: StrapiMeta
+}
+
+export interface StrapiImage {
+  id: number
+  documentId: string
+  url: string
+  alternativeText: string | null
+  width: number
+  height: number
+  formats: Record<string, { url: string; width: number; height: number }>
+}
+
+export interface StrapiSeo {
+  metaTitle: string
+  metaDescription: string
+  shareImage?: StrapiImage
+}
+
+export interface Page {
+  id: number
+  documentId: string
+  title: string
+  slug: string
+  blocks: PageBlock[]
+  seo?: StrapiSeo
+  locale: string
+}
+
+export type PageBlock =
+  | { __component: 'blocks.hero'; title: string; subtitle?: string; cta?: string; ctaUrl?: string; image?: StrapiImage }
+  | { __component: 'blocks.rich-text'; body: string }
+
+export interface Post {
+  id: number
+  documentId: string
+  title: string
+  slug: string
+  content: string
+  excerpt?: string
+  cover?: StrapiImage
+  author?: Author
+  categories?: Category[]
+  seo?: StrapiSeo
+  locale: string
+  publishedAt: string
+}
+
+export interface Category {
+  id: number
+  documentId: string
+  name: string
+  slug: string
+  description?: string
+}
+
+export interface Author {
+  id: number
+  documentId: string
+  name: string
+  bio?: string
+  avatar?: StrapiImage
+}
+
+export interface NavItem {
+  label: string
+  url: string
+  openInNewTab: boolean
+}
+
+export interface Navigation {
+  id: number
+  documentId: string
+  position: 'header' | 'footer'
+  items: NavItem[]
+  locale: string
+}
+
+export interface Global {
+  id: number
+  documentId: string
+  siteName: string
+  logo?: StrapiImage
+  favicon?: StrapiImage
+  defaultSeo?: StrapiSeo
+  locale: string
+}
+
+export interface Product {
+  id: number
+  documentId: string
+  name: string
+  slug: string
+  description?: string
+  price: number
+  images?: StrapiImage[]
+  variants?: ProductVariant[]
+  seo?: StrapiSeo
+  locale: string
+}
+
+export interface ProductVariant {
+  id: number
+  documentId: string
+  sku: string
+  size?: string
+  color?: string
+  stock: number
+  priceOverride?: number
+}
+
+async function fetchAPI<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  const searchParams = new URLSearchParams(params)
+  const qs = searchParams.toString()
+  const url = `${STRAPI_URL}/api${path}${qs ? `?${qs}` : ''}`
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
+  })
+  if (!res.ok) throw new Error(`Strapi ${res.status}: ${url}`)
+  return res.json() as Promise<T>
+}
+
+export async function getPages(locale: string): Promise<Page[]> {
+  const res = await fetchAPI<StrapiListResponse<Page>>('/pages', {
+    locale,
+    'pagination[pageSize]': '100',
+    'populate[blocks][populate]': '*',
+    'populate[seo][populate]': '*',
+  })
+  return res.data
+}
+
+export async function getPageBySlug(slug: string, locale: string): Promise<Page | null> {
+  const res = await fetchAPI<StrapiListResponse<Page>>('/pages', {
+    locale,
+    'filters[slug][$eq]': slug,
+    'populate[blocks][populate]': '*',
+    'populate[seo][populate]': '*',
+  })
+  return res.data[0] ?? null
+}
+
+export async function getPosts(locale: string, page = 1, pageSize = 10): Promise<StrapiListResponse<Post>> {
+  return fetchAPI<StrapiListResponse<Post>>('/posts', {
+    locale,
+    'pagination[page]': String(page),
+    'pagination[pageSize]': String(pageSize),
+    'populate[cover]': '*',
+    'populate[author]': '*',
+    'populate[categories]': '*',
+    sort: 'publishedAt:desc',
+  })
+}
+
+export async function getPostBySlug(slug: string, locale: string): Promise<Post | null> {
+  const res = await fetchAPI<StrapiListResponse<Post>>('/posts', {
+    locale,
+    'filters[slug][$eq]': slug,
+    'populate[cover]': '*',
+    'populate[author][populate]': '*',
+    'populate[categories]': '*',
+    'populate[seo][populate]': '*',
+  })
+  return res.data[0] ?? null
+}
+
+export async function getNavigation(position: 'header' | 'footer', locale: string): Promise<Navigation | null> {
+  const res = await fetchAPI<StrapiListResponse<Navigation>>('/navigations', {
+    locale,
+    'filters[position][$eq]': position,
+    'populate[items]': '*',
+  })
+  return res.data[0] ?? null
+}
+
+export async function getGlobal(locale: string): Promise<Global | null> {
+  const res = await fetchAPI<StrapiSingleResponse<Global>>('/global', {
+    locale,
+    'populate[logo]': '*',
+    'populate[favicon]': '*',
+    'populate[defaultSeo][populate]': '*',
+  })
+  return res.data
+}
+
+export async function getProducts(locale: string, page = 1, pageSize = 12): Promise<StrapiListResponse<Product>> {
+  return fetchAPI<StrapiListResponse<Product>>('/products', {
+    locale,
+    'pagination[page]': String(page),
+    'pagination[pageSize]': String(pageSize),
+    'populate[images]': '*',
+    sort: 'createdAt:desc',
+  })
+}
+
+export async function getProductBySlug(slug: string, locale: string): Promise<Product | null> {
+  const res = await fetchAPI<StrapiListResponse<Product>>('/products', {
+    locale,
+    'filters[slug][$eq]': slug,
+    'populate[images]': '*',
+    'populate[variants]': '*',
+    'populate[seo][populate]': '*',
+  })
+  return res.data[0] ?? null
+}

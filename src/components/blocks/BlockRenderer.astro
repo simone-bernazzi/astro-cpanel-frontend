@@ -1,0 +1,14 @@
+---
+// src/components/blocks/BlockRenderer.astro
+import HeroBlock from './HeroBlock.astro'
+import RichTextBlock from './RichTextBlock.astro'
+import type { PageBlock } from '../../lib/strapi'
+
+interface Props { blocks: PageBlock[] }
+const { blocks } = Astro.props
+---
+{blocks.map((block) => {
+  if (block.__component === 'blocks.hero') return <HeroBlock {...block} />
+  if (block.__component === 'blocks.rich-text') return <RichTextBlock {...block} />
+  return null
+})}

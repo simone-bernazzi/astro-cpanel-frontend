@@ -1,0 +1,32 @@
+---
+// src/layouts/Base.astro
+import '../styles/global.css'
+import type { Locale } from '../i18n/config'
+import type { StrapiSeo } from '../lib/strapi'
+
+interface Props {
+  locale: Locale
+  seo?: StrapiSeo
+  siteName?: string
+  title?: string
+}
+
+const { locale, seo, siteName = 'Site', title } = Astro.props
+const pageTitle = title ?? seo?.metaTitle ?? siteName
+const description = seo?.metaDescription ?? ''
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {seo?.shareImage && <meta property="og:image" content={seo.shareImage.url} />}
+    <meta property="og:title" content={pageTitle} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="min-h-screen bg-white text-gray-900">
+    <slot />
+  </body>
+</html>

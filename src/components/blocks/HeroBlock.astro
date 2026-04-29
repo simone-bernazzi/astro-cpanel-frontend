@@ -1,0 +1,32 @@
+---
+// src/components/blocks/HeroBlock.astro
+interface Props {
+  title: string
+  subtitle?: string
+  cta?: string
+  ctaUrl?: string
+  image?: { url: string; alternativeText: string | null }
+}
+const { title, subtitle, cta, ctaUrl, image } = Astro.props
+---
+<section class="relative bg-gray-50 py-20">
+  {image && (
+    <img
+      src={image.url}
+      alt={image.alternativeText ?? ''}
+      class="absolute inset-0 h-full w-full object-cover opacity-20"
+    />
+  )}
+  <div class="relative mx-auto max-w-7xl px-4 text-center">
+    <h1 class="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">{title}</h1>
+    {subtitle && <p class="mt-4 text-lg text-gray-600">{subtitle}</p>}
+    {cta && ctaUrl && (
+      <a
+        href={ctaUrl}
+        class="mt-8 inline-block rounded-md bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700"
+      >
+        {cta}
+      </a>
+    )}
+  </div>
+</section>

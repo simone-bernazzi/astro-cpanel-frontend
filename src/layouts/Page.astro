@@ -1,0 +1,25 @@
+---
+// src/layouts/Page.astro
+import Base from './Base.astro'
+import Header from '../components/layout/Header.astro'
+import Footer from '../components/layout/Footer.astro'
+import type { Locale } from '../i18n/config'
+import type { StrapiSeo, Navigation, Global } from '../lib/strapi'
+
+interface Props {
+  locale: Locale
+  seo?: StrapiSeo
+  global?: Global | null
+  headerNav?: Navigation | null
+  footerNav?: Navigation | null
+}
+
+const { locale, seo, global, headerNav, footerNav } = Astro.props
+---
+<Base locale={locale} seo={seo} siteName={global?.siteName}>
+  <Header nav={headerNav} global={global} locale={locale} />
+  <main>
+    <slot />
+  </main>
+  <Footer nav={footerNav} global={global} locale={locale} />
+</Base>
