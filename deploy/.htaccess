@@ -1,0 +1,24 @@
+# Copiare in public_html/.htaccess
+
+RewriteEngine On
+
+# Nega accesso diretto alla cartella webhook
+RewriteRule ^webhook/$ - [F,L]
+
+# Proxy REST API Strapi (porta 1337)
+RewriteRule ^api/(.*) http://127.0.0.1:1337/api/$1 [P,L]
+
+# Proxy Astro SSR — shop/cart e shop/checkout
+# DECOMMENTARE SOLO quando ENABLE_ECOMMERCE=true e processo Astro SSR (porta 4321) attivo
+# RewriteRule ^shop/(cart|checkout)(/.*)?$ http://127.0.0.1:4321/shop/$1$2 [P,L]
+# RewriteRule ^en/shop/(cart|checkout)(/.*)?$ http://127.0.0.1:4321/en/shop/$1$2 [P,L]
+
+# SPA fallback
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ /404.html [L]
+
+# Cache header per assets statici
+<FilesMatch "\.(css|js|woff2|png|jpg|jpeg|webp|svg|ico)$">
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
