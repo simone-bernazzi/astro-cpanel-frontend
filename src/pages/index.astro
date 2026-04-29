@@ -1,17 +1,17 @@
 ---
+import Page from '../layouts/Page.astro'
+import BlockRenderer from '../components/blocks/BlockRenderer.astro'
+import { getPageBySlug, getNavigation, getGlobal } from '../lib/strapi'
+import { DEFAULT_LOCALE } from '../i18n/config'
 
+const locale = DEFAULT_LOCALE
+const [page, global, headerNav, footerNav] = await Promise.all([
+  getPageBySlug('home', locale),
+  getGlobal(locale),
+  getNavigation('header', locale),
+  getNavigation('footer', locale),
+])
 ---
-
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Page locale={locale} seo={page?.seo} global={global} headerNav={headerNav} footerNav={footerNav}>
+  {page ? <BlockRenderer blocks={page.blocks} /> : <p class="p-8 text-center text-gray-500">Contenuto non disponibile</p>}
+</Page>

@@ -1,0 +1,36 @@
+---
+import Page from '../../../layouts/Page.astro'
+import { getPosts, getPostBySlug, getNavigation, getGlobal } from '../../../lib/strapi'
+import { NON_DEFAULT_LOCALES } from '../../../i18n/config'
+import type { Locale } from '../../../i18n/config'
+
+export async function getStaticPaths() {
+  const paths = []
+  for (const lang of NON_DEFAULT_LOCALES) {
+    const { data: posts } = await getPosts(lang, 1, 100)
+    for (const p of posts) {
+      paths.push({ params: { lang, slug: p.slug } })
+    }
+  }
+  return paths
+}
+
+const { lang, slug } = Astro.params as { lang: Locale; slug: string }
+const [post, global, headerNav, footerNav] = await Promise.all([
+  getPostBySlug(slug, lang),
+  getGlobal(lang),
+  getNavigation('header', lang),
+  getNavigation('footer', lang),
+])
+
+if (!post) return Astro.redirect('/404')
+---
+<Page locale={lang} seo={post.seo} global={global} headerNav={headerNav} footerNav={footerNav}>
+  <article class="mx-auto max-w-3xl px-4 py-12">
+    <h1 class="text-3xl font-bold">{post.title}</h1>
+    {post.cover && (
+      <img src={post.cover.url} alt={post.cover.alternativeText ?? post.title} class="mt-6 rounded-lg w-full" />
+    )}
+    <div class="prose mt-8" set:html={post.content} />
+  </article>
+</Page>

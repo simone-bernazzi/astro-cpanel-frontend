@@ -1,0 +1,22 @@
+---
+import Page from '../../layouts/Page.astro'
+import BlockRenderer from '../../components/blocks/BlockRenderer.astro'
+import { getPageBySlug, getNavigation, getGlobal } from '../../lib/strapi'
+import { NON_DEFAULT_LOCALES } from '../../i18n/config'
+import type { Locale } from '../../i18n/config'
+
+export async function getStaticPaths() {
+  return NON_DEFAULT_LOCALES.map((lang) => ({ params: { lang } }))
+}
+
+const { lang } = Astro.params as { lang: Locale }
+const [page, global, headerNav, footerNav] = await Promise.all([
+  getPageBySlug('home', lang),
+  getGlobal(lang),
+  getNavigation('header', lang),
+  getNavigation('footer', lang),
+])
+---
+<Page locale={lang} seo={page?.seo} global={global} headerNav={headerNav} footerNav={footerNav}>
+  {page ? <BlockRenderer blocks={page.blocks} /> : <p class="p-8 text-center text-gray-500">Page not found</p>}
+</Page>

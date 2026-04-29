@@ -1,0 +1,27 @@
+---
+import Page from '../../../layouts/Page.astro'
+import PostCard from '../../../components/blog/PostCard.astro'
+import { getPosts, getNavigation, getGlobal } from '../../../lib/strapi'
+import { NON_DEFAULT_LOCALES } from '../../../i18n/config'
+import type { Locale } from '../../../i18n/config'
+
+export async function getStaticPaths() {
+  return NON_DEFAULT_LOCALES.map((lang) => ({ params: { lang } }))
+}
+
+const { lang } = Astro.params as { lang: Locale }
+const [{ data: posts }, global, headerNav, footerNav] = await Promise.all([
+  getPosts(lang),
+  getGlobal(lang),
+  getNavigation('header', lang),
+  getNavigation('footer', lang),
+])
+---
+<Page locale={lang} global={global} headerNav={headerNav} footerNav={footerNav}>
+  <div class="mx-auto max-w-7xl px-4 py-12">
+    <h1 class="mb-8 text-3xl font-bold">Blog</h1>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => <PostCard post={post} locale={lang} />)}
+    </div>
+  </div>
+</Page>

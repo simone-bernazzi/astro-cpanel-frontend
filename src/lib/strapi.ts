@@ -128,11 +128,16 @@ async function fetchAPI<T>(path: string, params: Record<string, string> = {}): P
   const searchParams = new URLSearchParams(params)
   const qs = searchParams.toString()
   const url = `${STRAPI_URL}/api${path}${qs ? `?${qs}` : ''}`
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
-  })
-  if (!res.ok) throw new Error(`Strapi ${res.status}: ${url}`)
-  return res.json() as Promise<T>
+  try {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
+    })
+    if (!res.ok) throw new Error(`Strapi ${res.status}: ${url}`)
+    return res.json() as Promise<T>
+  } catch (e) {
+    console.warn(`[strapi] fetch failed: ${url} — ${(e as Error).message}`)
+    return { data: null, meta: {} } as T
+  }
 }
 
 export async function getPages(locale: string): Promise<Page[]> {
@@ -142,7 +147,7 @@ export async function getPages(locale: string): Promise<Page[]> {
     'populate[blocks][populate]': '*',
     'populate[seo][populate]': '*',
   })
-  return res.data
+  return res.data ?? []
 }
 
 export async function getPageBySlug(slug: string, locale: string): Promise<Page | null> {
@@ -152,11 +157,11 @@ export async function getPageBySlug(slug: string, locale: string): Promise<Page 
     'populate[blocks][populate]': '*',
     'populate[seo][populate]': '*',
   })
-  return res.data[0] ?? null
+  return (res.data ?? [])[0] ?? null
 }
 
 export async function getPosts(locale: string, page = 1, pageSize = 10): Promise<StrapiListResponse<Post>> {
-  return fetchAPI<StrapiListResponse<Post>>('/posts', {
+  const res = await fetchAPI<StrapiListResponse<Post>>('/posts', {
     locale,
     'pagination[page]': String(page),
     'pagination[pageSize]': String(pageSize),
@@ -165,6 +170,7 @@ export async function getPosts(locale: string, page = 1, pageSize = 10): Promise
     'populate[categories]': '*',
     sort: 'publishedAt:desc',
   })
+  return { data: res.data ?? [], meta: res.meta ?? {} }
 }
 
 export async function getPostBySlug(slug: string, locale: string): Promise<Post | null> {
@@ -176,7 +182,7 @@ export async function getPostBySlug(slug: string, locale: string): Promise<Post 
     'populate[categories]': '*',
     'populate[seo][populate]': '*',
   })
-  return res.data[0] ?? null
+  return (res.data ?? [])[0] ?? null
 }
 
 export async function getNavigation(position: 'header' | 'footer', locale: string): Promise<Navigation | null> {
@@ -185,7 +191,7 @@ export async function getNavigation(position: 'header' | 'footer', locale: strin
     'filters[position][$eq]': position,
     'populate[items]': '*',
   })
-  return res.data[0] ?? null
+  return (res.data ?? [])[0] ?? null
 }
 
 export async function getGlobal(locale: string): Promise<Global | null> {
@@ -199,13 +205,14 @@ export async function getGlobal(locale: string): Promise<Global | null> {
 }
 
 export async function getProducts(locale: string, page = 1, pageSize = 12): Promise<StrapiListResponse<Product>> {
-  return fetchAPI<StrapiListResponse<Product>>('/products', {
+  const res = await fetchAPI<StrapiListResponse<Product>>('/products', {
     locale,
     'pagination[page]': String(page),
     'pagination[pageSize]': String(pageSize),
     'populate[images]': '*',
     sort: 'createdAt:desc',
   })
+  return { data: res.data ?? [], meta: res.meta ?? {} }
 }
 
 export async function getProductBySlug(slug: string, locale: string): Promise<Product | null> {
@@ -216,5 +223,5 @@ export async function getProductBySlug(slug: string, locale: string): Promise<Pr
     'populate[variants]': '*',
     'populate[seo][populate]': '*',
   })
-  return res.data[0] ?? null
+  return (res.data ?? [])[0] ?? null
 }

@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro'
+import { DEFAULT_LOCALE } from '../i18n/config'
+---
+<Base locale={DEFAULT_LOCALE} title="404 — Pagina non trovata">
+  <div class="flex min-h-screen flex-col items-center justify-center text-center">
+    <h1 class="text-6xl font-bold text-gray-900">404</h1>
+    <p class="mt-4 text-lg text-gray-600">Pagina non trovata</p>
+    <a href="/" class="mt-6 text-blue-600 hover:underline">← Torna alla home</a>
+  </div>
+</Base>

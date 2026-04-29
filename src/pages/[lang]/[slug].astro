@@ -1,0 +1,31 @@
+---
+import Page from '../../layouts/Page.astro'
+import BlockRenderer from '../../components/blocks/BlockRenderer.astro'
+import { getPages, getPageBySlug, getNavigation, getGlobal } from '../../lib/strapi'
+import { NON_DEFAULT_LOCALES } from '../../i18n/config'
+import type { Locale } from '../../i18n/config'
+
+export async function getStaticPaths() {
+  const paths = []
+  for (const lang of NON_DEFAULT_LOCALES) {
+    const pages = await getPages(lang)
+    for (const p of pages.filter((page) => page.slug !== 'home')) {
+      paths.push({ params: { lang, slug: p.slug } })
+    }
+  }
+  return paths
+}
+
+const { lang, slug } = Astro.params as { lang: Locale; slug: string }
+const [page, global, headerNav, footerNav] = await Promise.all([
+  getPageBySlug(slug, lang),
+  getGlobal(lang),
+  getNavigation('header', lang),
+  getNavigation('footer', lang),
+])
+
+if (!page) return Astro.redirect('/404')
+---
+<Page locale={lang} seo={page.seo} global={global} headerNav={headerNav} footerNav={footerNav}>
+  <BlockRenderer blocks={page.blocks} />
+</Page>
