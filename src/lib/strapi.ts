@@ -124,6 +124,12 @@ export interface ProductVariant {
   priceOverride?: number
 }
 
+const IMG_FIELDS = ['url', 'alternativeText', 'width', 'height', 'formats']
+
+function imgPopulate(key: string): Record<string, string> {
+  return Object.fromEntries(IMG_FIELDS.map((f, i) => [`populate[${key}][fields][${i}]`, f]))
+}
+
 async function fetchAPI<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const searchParams = new URLSearchParams(params)
   const qs = searchParams.toString()
@@ -165,9 +171,11 @@ export async function getPosts(locale: string, page = 1, pageSize = 10): Promise
     locale,
     'pagination[page]': String(page),
     'pagination[pageSize]': String(pageSize),
-    'populate[cover]': '*',
-    'populate[author]': '*',
-    'populate[categories]': '*',
+    ...imgPopulate('cover'),
+    'populate[author][fields][0]': 'name',
+    'populate[author][fields][1]': 'bio',
+    'populate[categories][fields][0]': 'name',
+    'populate[categories][fields][1]': 'slug',
     sort: 'publishedAt:desc',
   })
   return { data: res.data ?? [], meta: res.meta ?? {} }
@@ -177,9 +185,12 @@ export async function getPostBySlug(slug: string, locale: string): Promise<Post 
   const res = await fetchAPI<StrapiListResponse<Post>>('/posts', {
     locale,
     'filters[slug][$eq]': slug,
-    'populate[cover]': '*',
-    'populate[author][populate]': '*',
-    'populate[categories]': '*',
+    ...imgPopulate('cover'),
+    'populate[author][fields][0]': 'name',
+    'populate[author][fields][1]': 'bio',
+    ...Object.fromEntries(IMG_FIELDS.map((f, i) => [`populate[author][populate][avatar][fields][${i}]`, f])),
+    'populate[categories][fields][0]': 'name',
+    'populate[categories][fields][1]': 'slug',
     'populate[seo][populate]': '*',
   })
   return (res.data ?? [])[0] ?? null
@@ -197,8 +208,8 @@ export async function getNavigation(position: 'header' | 'footer', locale: strin
 export async function getGlobal(locale: string): Promise<Global | null> {
   const res = await fetchAPI<StrapiSingleResponse<Global>>('/global', {
     locale,
-    'populate[logo]': '*',
-    'populate[favicon]': '*',
+    ...imgPopulate('logo'),
+    ...imgPopulate('favicon'),
     'populate[defaultSeo][populate]': '*',
   })
   return res.data
@@ -209,7 +220,7 @@ export async function getProducts(locale: string, page = 1, pageSize = 12): Prom
     locale,
     'pagination[page]': String(page),
     'pagination[pageSize]': String(pageSize),
-    'populate[images]': '*',
+    ...imgPopulate('images'),
     sort: 'createdAt:desc',
   })
   return { data: res.data ?? [], meta: res.meta ?? {} }
@@ -219,7 +230,7 @@ export async function getProductBySlug(slug: string, locale: string): Promise<Pr
   const res = await fetchAPI<StrapiListResponse<Product>>('/products', {
     locale,
     'filters[slug][$eq]': slug,
-    'populate[images]': '*',
+    ...imgPopulate('images'),
     'populate[variants]': '*',
     'populate[seo][populate]': '*',
   })
